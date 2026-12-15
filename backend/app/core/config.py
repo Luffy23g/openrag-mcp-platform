@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -20,7 +21,11 @@ class Settings(BaseSettings):
     default_model: str = "llama3.2:3b"
     embedding_model: str = "nomic-embed-text"
     ollama_timeout: float = 120.0
-
+    
+    # backend/app/core/config.py -> parents[3] is the project root
+    data_dir: Path = Path(__file__).resolve().parents[3] / "data"
+    chunk_size: int = 800
+    chunk_overlap: int = 150
 
 @lru_cache
 def get_settings() -> Settings:
