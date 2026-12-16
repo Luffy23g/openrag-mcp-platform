@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     data_dir: Path = Path(__file__).resolve().parents[3] / "data"
     chunk_size: int = 800
     chunk_overlap: int = 150
+    max_distance: float = 0.55
+    answer_k: int = 4
 
 @lru_cache
 def get_settings() -> Settings:

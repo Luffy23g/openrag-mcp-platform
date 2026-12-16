@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from app.core.config import get_settings
 from app.rag.chunking.text_chunker import chunk_text
 from app.rag.embeddings.ollama_embedder import embed_texts
+from app.rag.generation.answerer import NOT_FOUND, generate_answer, select_relevant
 from app.rag.ingestion.loaders import extract_text
 from app.rag.retrieval import vector_store
 
@@ -21,9 +22,15 @@ class AskRequest(BaseModel):
     k: int = Field(default=4, ge=1, le=10)
 
 
+class AnswerRequest(AskRequest):
+    model: str | None = None
+
+
 def _ollama_error(exc: Exception) -> HTTPException:
     if isinstance(exc, ConnectionError):
         return HTTPException(status_code=503, detail="Cannot reach Ollama. Is it running?")
+    if getattr(exc, "status_code", None) == 404:
+        return HTTPException(status_code=404, detail=f"Model not found: {exc}")
     return HTTPException(status_code=502, detail=f"Ollama error: {exc}")
 
 
@@ -63,6 +70,39 @@ async def ask(body: AskRequest):
         raise _ollama_error(exc)
     hits = vector_store.search(vectors[0], k=body.k, doc_ids=body.doc_ids)
     return {"question": body.question, "results": hits}
+
+
+@router.post("/answer")
+async def answer(body: AnswerRequest):
+    """Retrieve the best chunks, then let the LLM answer from them only."""
+    settings = get_settings()
+    try:
+        vectors = await embed_texts([body.question])
+        hits = vector_store.search(vectors[0], k=body.k, doc_ids=body.doc_ids)
+        relevant = select_relevant(hits)
+        if not relevant:
+            # Nothing close enough: do not ask the model, so it cannot make something up.
+            return {"answer": NOT_FOUND, "grounded": False, "model": None, "sources": []}
+        text = await generate_answer(body.question, relevant, body.model)
+    except (ConnectionError, ResponseError) as exc:
+        raise _ollama_error(exc)
+
+    sources = [
+        {
+            "n": i,
+            "filename": h["filename"],
+            "doc_id": h["doc_id"],
+            "chunk_index": h["chunk_index"],
+            "distance": round(h["distance"], 3),
+        }
+        for i, h in enumerate(relevant, start=1)
+    ]
+    return {
+        "answer": text,
+        "grounded": True,
+        "model": body.model or settings.default_model,
+        "sources": sources,
+    }
 
 
 @router.delete("/{doc_id}")
