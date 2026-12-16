@@ -4,3 +4,4 @@ pydantic-settings
 ollama
 chromadb
 pypdf
+python-multipart
