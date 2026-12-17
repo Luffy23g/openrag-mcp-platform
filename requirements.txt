@@ -5,3 +5,7 @@ ollama
 chromadb
 pypdf
 python-multipart
+sqlalchemy[asyncio]
+asyncpg
+pwdlib[argon2]
+pyjwt
