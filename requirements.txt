@@ -8,4 +8,5 @@ python-multipart
 sqlalchemy[asyncio]
 asyncpg
 pwdlib[argon2]
-pyjwt
+pyjwtmcp>=2.3,<3
+httpx
