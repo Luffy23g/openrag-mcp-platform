@@ -10,3 +10,5 @@ asyncpg
 pwdlib[argon2]
 pyjwtmcp>=2.3,<3
 httpx
+pytest
+aiosqlite

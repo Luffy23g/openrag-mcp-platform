@@ -18,7 +18,15 @@ class Settings(BaseSettings):
     app_name: str = "OpenRAG API"
     app_version: str = "0.1.0"
     environment: str = "development"
-    cors_origins: list[str] = ["http://localhost:3000"]
+    
+    ...
+    cors_origins: list[str] = [
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+    ]
 
     ollama_base_url: str = "http://127.0.0.1:11434"
     default_model: str = "llama3.2:3b"
